@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+out/
+.vite/
+
+# AWS CDK
+infra/cdk.out/
+cdk.out/
+cdk.context.json
+*.d.ts
+!**/env.d.ts
+!**/vite-env.d.ts
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+*.jks
+
+# Flutter / Android
+mobile-demo/.dart_tool/
+mobile-demo/.flutter-plugins
+mobile-demo/.flutter-plugins-dependencies
+mobile-demo/build/
+mobile-demo/android/.gradle/
+mobile-demo/android/local.properties
+*.apk
+*.aab
+*.zip
+
+# Logs & OS
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
