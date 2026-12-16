@@ -10,6 +10,7 @@ out/
 
 # AWS CDK
 infra/cdk.out/
+infra/outputs.json
 cdk.out/
 cdk.context.json
 *.d.ts
