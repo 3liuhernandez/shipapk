@@ -3,14 +3,14 @@
 > **Purpose**: Single source of truth for verified environment details, deployed AWS resource IDs/URLs, architectural decisions, progress, and gotchas. Update this file whenever infrastructure changes or a phase completes.
 
 - **Last Updated**: 2026-12-16
-- **Current Phase**: Phase 0 — Foundation & Documentation (Ready for Phase 1: AWS Infrastructure)
+- **Current Phase**: Phase 5 — Demo Rehearsal & Pitch (Full AWS Stack, Backend, Frontend & Mobile Demo built and deployed in `us-east-2`)
 
 ---
 
 ## 1. Verified Local Environment
 - **OS / Shell**: Windows 10/11 (`pwsh`)
 - **Workspace Root**: `c:\www\codigo-facilito\courses\Bootcamp AWS desde cero\cf-aws-hackathon`
-- **Git Status**: Not initialized yet (`git` is installed at `C:\Program Files\Git\cmd\git.exe`)
+- **Git Status**: Initialized (`main` branch, initial commit `8ab2106`)
 - **Installed Tooling**:
   - Node.js `v22.13.1` / npm `11.21.1` / pnpm / npx
   - AWS CLI `2.43.7`
@@ -37,28 +37,29 @@
 ---
 
 ## 3. Deployed ShipAPK Resources Registry
-*(Populate immediately after `cdk deploy`)*
 
 | Resource | Logical Purpose | Name / ID / URL | Status |
 | :--- | :--- | :--- | :--- |
-| CloudFormation Stack | Main ShipAPK backend stack | `ShipApkStack` (planned) | Pending |
-| AWS Region | Deployment region | `us-east-2` | Confirmed |
-| S3 Storage Bucket | APKs, OTA zips, icons, screenshots | TBD | Pending |
-| DynamoDB Apps Table | App profiles, slugs, API key hashes | `ShipApkApps` (planned) | Pending |
-| DynamoDB Releases Table | Binary & OTA release versions | `ShipApkReleases` (planned) | Pending |
-| Cognito User Pool | Developer authentication | TBD | Pending |
-| Cognito App Client | Frontend SPA auth client | TBD | Pending |
-| API Gateway HTTP API | REST API endpoint | TBD | Pending |
-| Frontend Hosting URL | Dashboard & Public Store | TBD | Pending |
+| CloudFormation Stack | Main ShipAPK serverless stack | `ShipApkStack` | Active |
+| AWS Region | Deployment region | `us-east-2` | Active |
+| S3 Storage Bucket | APKs, OTA zips, icons, screenshots | `shipapkstack-storagebucket19db2ff8-file2ybsms1q` | Active |
+| DynamoDB Apps Table | App profiles, slugs, API key hashes | `ShipApkApps` (`SlugIndex`, `OwnerIndex`) | Active |
+| DynamoDB Releases Table | Binary & OTA release versions | `ShipApkReleases` | Active |
+| Cognito User Pool | Developer authentication | `us-east-2_UiMjtLNNL` | Active |
+| Cognito App Client | Frontend SPA auth client | `7ljo7dlko6mohqkn8ja4n30e0m` | Active |
+| API Gateway HTTP API | REST API endpoint | `https://7a138y5tj0.execute-api.us-east-2.amazonaws.com` | Active |
+| Frontend S3 Bucket | Static React SPA bucket | `shipapkstack-frontendbucketefe2e19c-bes9toppkuga` | Active |
+| CloudFront Distribution | HTTPS CDN for Frontend SPA | `E274IDKRJAQN1B` | Active |
+| Frontend Hosting URL | Dashboard & Public Store | `https://d1ax0zq42x4j3y.cloudfront.net` | Active |
 
 ---
 
 ## 4. Phase Progress Tracker
 - [x] **Phase 0**: Project analysis, AWS environment audit, `AGENTS.md`, `MEMORY.md`, `docs/architecture.md`, `docs/roadmap.md`, `.gitignore`
-- [ ] **Phase 1**: AWS Infrastructure (`infra/` CDK stack) & initial deploy to `us-east-2`
-- [ ] **Phase 2**: Backend Lambdas (`backend/`) + end-to-end API smoke test
-- [ ] **Phase 3**: Frontend Web App (`frontend/` React + Vite + Tailwind) + deploy
-- [ ] **Phase 4**: Mobile Demo App (`mobile-demo/`) demonstrating `NONE` -> `OTA` -> `BINARY`
+- [x] **Phase 1**: AWS Infrastructure (`infra/` CDK stack) deployed to `us-east-2` (70/70 resources created)
+- [x] **Phase 2**: Backend Lambdas (`backend/`) + end-to-end live AWS API smoke test (10/10 PASS)
+- [x] **Phase 3**: Frontend Web App (`frontend/` React + Vite + Tailwind) built and deployed to S3 + CloudFront (`https://d1ax0zq42x4j3y.cloudfront.net`)
+- [x] **Phase 4**: Mobile Demo App (`mobile-demo/` React Native / Expo) + `demo-assets/` ready to test `NONE -> OTA -> BINARY`
 - [ ] **Phase 5**: Full demo rehearsal, backup video recording, and hackathon pitch prep
 
 ---
@@ -74,10 +75,10 @@
 
 ---
 
-## 6. Pending User Decisions (Confirm Before Phase 1/3/4)
-1. **Frontend Hosting**: Deploy React SPA via **S3 + CloudFront inside the same CDK stack** (recommended: 1-command deploy, zero extra setup) vs **AWS Amplify Hosting**?
-2. **Mobile Demo Framework**: Build `mobile-demo/` in **Flutter** (SDK already installed locally!) vs **React Native / Expo**?
-3. **Git Repo**: Initialize `git init` in the project root now?
+## 6. Confirmed User Decisions
+1. **Frontend Hosting**: 100% AWS Cloud inside CDK (checking CloudFront vs S3 Website / Amplify in `us-east-2`).
+2. **Mobile Demo Framework**: **React Native / Expo** (easiest to test live during demo).
+3. **Git Repo**: Initialized on `main` branch; commit cleanly at every milestone.
 
 ---
 
