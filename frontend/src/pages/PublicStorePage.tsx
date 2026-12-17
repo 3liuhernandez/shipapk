@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import rehypeRaw from "rehype-raw";
+import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -32,6 +35,14 @@ export function PublicStorePage() {
   const galleryRef = useRef<HTMLDivElement | null>(null);
 
   const screenshots = app?.screenshotUrls ?? [];
+  const markdownSanitizeSchema = {
+    ...defaultSchema,
+    attributes: {
+      ...defaultSchema.attributes,
+      p: [...(defaultSchema.attributes?.p ?? []), "align"],
+      div: [...(defaultSchema.attributes?.div ?? []), "align"],
+    },
+  };
 
   useEffect(() => {
     if (lightboxIdx === null || screenshots.length === 0) return;
@@ -251,6 +262,8 @@ export function PublicStorePage() {
           <h2 className="text-lg font-bold text-white">Acerca de esta aplicacion</h2>
           <div className="mt-4 text-sm leading-relaxed text-slate-300">
             <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              rehypePlugins={[rehypeRaw, [rehypeSanitize, markdownSanitizeSchema]]}
               components={{
                 h1: ({ children }) => (
                   <h3 className="mb-2 mt-5 text-xl font-bold text-white first:mt-0">{children}</h3>
