@@ -1,16 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import ReactMarkdown from "react-markdown";
 import {
   AlertTriangle,
   ArrowLeft,
   Calendar,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Download,
   HardDrive,
+  Maximize2,
   Share2,
   Smartphone,
   Sparkles,
+  X,
 } from "lucide-react";
 import { api, formatBytes } from "../services/api";
 import type { ShipApp, ShipRelease } from "../types";
@@ -23,6 +28,33 @@ export function PublicStorePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [copiedLink, setCopiedLink] = useState(false);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const galleryRef = useRef<HTMLDivElement | null>(null);
+
+  const screenshots = app?.screenshotUrls ?? [];
+
+  useEffect(() => {
+    if (lightboxIdx === null || screenshots.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setLightboxIdx(null);
+      } else if (e.key === "ArrowRight") {
+        setLightboxIdx((prev) => (prev === null ? null : (prev + 1) % screenshots.length));
+      } else if (e.key === "ArrowLeft") {
+        setLightboxIdx((prev) =>
+          prev === null ? null : (prev - 1 + screenshots.length) % screenshots.length
+        );
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightboxIdx, screenshots.length]);
+
+  const scrollGallery = (direction: "left" | "right") => {
+    if (!galleryRef.current) return;
+    const offset = direction === "left" ? -320 : 320;
+    galleryRef.current.scrollBy({ left: offset, behavior: "smooth" });
+  };
 
   useEffect(() => {
     if (!slug) return;
@@ -156,39 +188,128 @@ export function PublicStorePage() {
         </div>
       </section>
 
-      {/* Screenshots Gallery */}
-      {app.screenshotUrls && app.screenshotUrls.length > 0 && (
+      {/* Screenshots Gallery & Slider */}
+      {screenshots.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-lg font-bold text-white">Capturas de pantalla</h2>
-          <div className="mt-4 flex gap-4 overflow-x-auto pb-3">
-            {app.screenshotUrls.map((url, idx) => (
-              <a
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-white">
+              Capturas de pantalla ({screenshots.length})
+            </h2>
+            {screenshots.length > 1 && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => scrollGallery("left")}
+                  aria-label="Capturas anteriores"
+                  className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-300 transition hover:border-emerald-500/50 hover:text-white"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollGallery("right")}
+                  aria-label="Siguientes capturas"
+                  className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-300 transition hover:border-emerald-500/50 hover:text-white"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div
+            ref={galleryRef}
+            className="mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 scroll-smooth"
+          >
+            {screenshots.map((url, idx) => (
+              <button
                 key={idx}
-                href={url}
-                target="_blank"
-                rel="noreferrer"
-                className="shrink-0 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 transition hover:border-emerald-500/50"
+                type="button"
+                onClick={() => setLightboxIdx(idx)}
+                className="group relative shrink-0 snap-start overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 transition hover:border-emerald-500/60 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 <img
                   src={url}
                   alt={`Captura ${idx + 1} de ${app.name}`}
-                  className="h-72 w-auto object-cover"
+                  className="h-72 w-auto object-cover transition duration-300 group-hover:scale-[1.02]"
                 />
-              </a>
+                <span className="absolute inset-0 flex items-end justify-end bg-gradient-to-t from-slate-950/70 via-transparent to-transparent p-3 opacity-0 transition group-hover:opacity-100">
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-slate-950/85 px-2.5 py-1 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/30">
+                    <Maximize2 className="h-3.5 w-3.5" />
+                    <span>Ampliar</span>
+                  </span>
+                </span>
+              </button>
             ))}
           </div>
         </section>
       )}
 
-      {/* Description + Benefits */}
+      {/* Description (Markdown) + Benefits */}
       <div className="mt-8 grid gap-6 lg:grid-cols-3">
         <section className="rounded-3xl border border-slate-800 bg-slate-900/70 p-6 lg:col-span-2">
           <h2 className="text-lg font-bold text-white">Acerca de esta aplicacion</h2>
-          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-300">
-            {app.longDescription ||
-              app.shortDescription ||
-              "El desarrollador aun no ha agregado una descripcion detallada."}
-          </p>
+          <div className="mt-4 text-sm leading-relaxed text-slate-300">
+            <ReactMarkdown
+              components={{
+                h1: ({ children }) => (
+                  <h3 className="mb-2 mt-5 text-xl font-bold text-white first:mt-0">{children}</h3>
+                ),
+                h2: ({ children }) => (
+                  <h4 className="mb-2 mt-4 text-lg font-bold text-white first:mt-0">{children}</h4>
+                ),
+                h3: ({ children }) => (
+                  <h5 className="mb-1.5 mt-3 text-base font-semibold text-emerald-300 first:mt-0">
+                    {children}
+                  </h5>
+                ),
+                p: ({ children }) => <p className="mb-3 last:mb-0">{children}</p>,
+                ul: ({ children }) => (
+                  <ul className="mb-3 list-disc space-y-1.5 pl-5 text-slate-300">{children}</ul>
+                ),
+                ol: ({ children }) => (
+                  <ol className="mb-3 list-decimal space-y-1.5 pl-5 text-slate-300">{children}</ol>
+                ),
+                li: ({ children }) => <li className="leading-relaxed">{children}</li>,
+                strong: ({ children }) => (
+                  <strong className="font-semibold text-white">{children}</strong>
+                ),
+                em: ({ children }) => <em className="italic text-slate-200">{children}</em>,
+                blockquote: ({ children }) => (
+                  <blockquote className="my-3 border-l-2 border-emerald-500 pl-4 italic text-slate-400">
+                    {children}
+                  </blockquote>
+                ),
+                code: ({ children, className }) => {
+                  const isBlock = Boolean(className);
+                  return isBlock ? (
+                    <code className="block overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-3 font-mono text-xs text-emerald-300">
+                      {children}
+                    </code>
+                  ) : (
+                    <code className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-emerald-300">
+                      {children}
+                    </code>
+                  );
+                },
+                a: ({ href, children }) => (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-emerald-400 underline underline-offset-2 hover:text-emerald-300"
+                  >
+                    {children}
+                  </a>
+                ),
+                hr: () => <hr className="my-4 border-slate-800" />,
+              }}
+            >
+              {app.longDescription ||
+                app.shortDescription ||
+                "El desarrollador aun no ha agregado una descripcion detallada."}
+            </ReactMarkdown>
+          </div>
         </section>
 
         <section className="rounded-3xl border border-slate-800 bg-slate-900/70 p-6">
@@ -272,6 +393,95 @@ export function PublicStorePage() {
           </div>
         )}
       </section>
+
+      {/* Screenshot Lightbox Slider Modal */}
+      {lightboxIdx !== null && screenshots[lightboxIdx] && (
+        <div
+          className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-slate-950/95 p-4 backdrop-blur-md sm:p-6"
+          onClick={() => setLightboxIdx(null)}
+        >
+          {/* Top bar */}
+          <div
+            className="flex w-full max-w-5xl items-center justify-between"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span className="rounded-full border border-slate-800 bg-slate-900 px-3 py-1 text-xs font-semibold text-slate-300">
+              {app.name} — Captura {lightboxIdx + 1} de {screenshots.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => setLightboxIdx(null)}
+              aria-label="Cerrar visor"
+              className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-300 transition hover:border-slate-700 hover:text-white"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          {/* Main Image + Prev/Next */}
+          <div
+            className="relative my-4 flex w-full max-w-5xl flex-1 items-center justify-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {screenshots.length > 1 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setLightboxIdx((lightboxIdx - 1 + screenshots.length) % screenshots.length)
+                }
+                aria-label="Captura anterior"
+                className="absolute left-0 z-10 rounded-full border border-slate-700 bg-slate-900/90 p-3 text-white shadow-xl transition hover:border-emerald-500 hover:bg-slate-800 sm:left-2"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+            )}
+
+            <img
+              src={screenshots[lightboxIdx]}
+              alt={`Captura ${lightboxIdx + 1} de ${app.name}`}
+              className="max-h-[70vh] max-w-full rounded-2xl border border-slate-800 object-contain shadow-2xl"
+            />
+
+            {screenshots.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setLightboxIdx((lightboxIdx + 1) % screenshots.length)}
+                aria-label="Siguiente captura"
+                className="absolute right-0 z-10 rounded-full border border-slate-700 bg-slate-900/90 p-3 text-white shadow-xl transition hover:border-emerald-500 hover:bg-slate-800 sm:right-2"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            )}
+          </div>
+
+          {/* Thumbnail strip */}
+          {screenshots.length > 1 && (
+            <div
+              className="flex max-w-full gap-2.5 overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/80 p-2"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {screenshots.map((url, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setLightboxIdx(idx)}
+                  className={`shrink-0 overflow-hidden rounded-xl border-2 transition ${
+                    idx === lightboxIdx
+                      ? "border-emerald-400 opacity-100"
+                      : "border-transparent opacity-50 hover:opacity-85"
+                  }`}
+                >
+                  <img
+                    src={url}
+                    alt={`Miniatura ${idx + 1}`}
+                    className="h-14 w-auto object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

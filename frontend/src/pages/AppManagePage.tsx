@@ -678,14 +678,19 @@ export function AppManagePage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">
-                Descripcion completa
-              </label>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="block text-xs font-medium text-slate-300">
+                  Descripcion completa (soporta Markdown)
+                </label>
+                <span className="font-mono text-[11px] text-emerald-400">
+                  ## Titulos · **negrita** · - listas · `codigo`
+                </span>
+              </div>
               <textarea
-                rows={4}
+                rows={6}
                 value={editLong}
                 onChange={(e) => setEditLong(e.target.value)}
-                placeholder="Explica de que trata tu app, como se usa y para quien fue creada..."
+                placeholder={"## Que hace esta app\nExplica tu app con **Markdown**, listas y bloques de codigo..."}
                 className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
               />
             </div>
