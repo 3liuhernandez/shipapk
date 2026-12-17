@@ -26,7 +26,9 @@ cdk.context.json
 *.keystore
 *.jks
 
-# Flutter / Android
+# Expo / Flutter / Android
+.expo/
+mobile-demo/.expo/
 mobile-demo/.dart_tool/
 mobile-demo/.flutter-plugins
 mobile-demo/.flutter-plugins-dependencies
