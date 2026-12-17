@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { Lock, Mail, Shield, User } from "lucide-react";
-import { signInDeveloper, signUpDeveloper, type AuthSession } from "../services/auth";
+import { Lock, Mail, Shield } from "lucide-react";
+import { signInDeveloper, type AuthSession } from "../services/auth";
 
 interface AuthPageProps {
   onAuthenticated: (session: AuthSession) => void;
@@ -9,8 +9,6 @@ interface AuthPageProps {
 
 export function AuthPage({ onAuthenticated }: AuthPageProps) {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
-  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -21,10 +19,7 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
     setError("");
     setLoading(true);
     try {
-      const session =
-        mode === "signup"
-          ? await signUpDeveloper(email, password, name)
-          : await signInDeveloper(email, password);
+      const session = await signInDeveloper(email, password);
       onAuthenticated(session);
       navigate("/dashboard");
     } catch (err: unknown) {
@@ -42,65 +37,17 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
           <span>Amazon Cognito Auth</span>
         </div>
 
-        <h1 className="mt-2 text-2xl font-bold text-white">
-          {mode === "signin" ? "Inicia sesion en ShipAPK" : "Crea tu cuenta de Developer"}
-        </h1>
+        <h1 className="mt-2 text-2xl font-bold text-white">Inicia sesion en ShipAPK</h1>
         <p className="mt-1 text-sm text-slate-400">
-          {mode === "signin"
-            ? "Administra tus apps Android, releases APK/OTA y llaves API."
-            : "Registro instantaneo en Cognito para empezar a distribuir tus APKs."}
+          Administra tus apps Android, releases APK/OTA y llaves API.
         </p>
 
-        <div className="mt-5 grid grid-cols-2 rounded-xl bg-slate-950 p-1">
-          <button
-            type="button"
-            onClick={() => {
-              setMode("signin");
-              setError("");
-            }}
-            className={`rounded-lg py-2 text-sm font-semibold transition ${
-              mode === "signin"
-                ? "bg-slate-800 text-white shadow"
-                : "text-slate-400 hover:text-slate-200"
-            }`}
-          >
-            Iniciar sesion
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode("signup");
-              setError("");
-            }}
-            className={`rounded-lg py-2 text-sm font-semibold transition ${
-              mode === "signup"
-                ? "bg-slate-800 text-white shadow"
-                : "text-slate-400 hover:text-slate-200"
-            }`}
-          >
-            Crear cuenta
-          </button>
+        <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5 text-xs text-slate-400">
+          El registro publico esta deshabilitado para proteger la cuota de esta demo en vivo.
+          Acceso exclusivo para cuentas autorizadas.
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          {mode === "signup" && (
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                Nombre del desarrollador / estudio
-              </label>
-              <div className="relative">
-                <User className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-500" />
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Ej. Eliu Dev"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2.5 pl-10 pr-3.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
-                />
-              </div>
-            </div>
-          )}
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-slate-300">
@@ -148,11 +95,7 @@ export function AuthPage({ onAuthenticated }: AuthPageProps) {
             disabled={loading}
             className="w-full rounded-xl bg-emerald-500 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
           >
-            {loading
-              ? "Conectando con AWS Cognito..."
-              : mode === "signin"
-                ? "Entrar al Dashboard"
-                : "Registrarme y entrar"}
+            {loading ? "Conectando con AWS Cognito..." : "Entrar al Dashboard"}
           </button>
         </form>
       </div>

@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 import {
   ArrowRight,
   Cloud,
+  Code2,
   Download,
+  ExternalLink,
   KeyRound,
   Package,
   RefreshCw,
@@ -64,6 +66,16 @@ export function LandingPage() {
             >
               <Smartphone className="h-4 w-4" />
               <span>Explorar Tienda</span>
+            </a>
+            <a
+              href="https://github.com/3liuhernandez/shipapk"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-950/70 px-5 py-3 text-sm font-semibold text-slate-200 transition hover:border-emerald-500/50 hover:text-emerald-300"
+            >
+              <Code2 className="h-4 w-4" />
+              <span>Ver codigo en GitHub</span>
+              <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
             </a>
           </div>
         </div>

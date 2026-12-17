@@ -41,6 +41,7 @@ mobile-demo/android/local.properties
 
 # Logs & OS
 *.log
+*.pdf
 npm-debug.log*
 .DS_Store
 Thumbs.db

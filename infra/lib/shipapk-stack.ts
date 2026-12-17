@@ -130,7 +130,7 @@ export class ShipApkStack extends cdk.Stack {
 
     const userPool = new cognito.UserPool(this, "DeveloperUserPool", {
       userPoolName: "ShipApkDevelopers",
-      selfSignUpEnabled: true,
+      selfSignUpEnabled: false,
       signInAliases: { email: true },
       autoVerify: { email: true },
       standardAttributes: {
