@@ -17,6 +17,7 @@ import {
 import { generateApiKey, generateAppId, slugify } from "../lib/crypto.js";
 import { APPS_TABLE, docClient, RELEASES_TABLE } from "../lib/dynamo.js";
 import { errorResponse, getAuthUser, jsonResponse, parseJsonBody } from "../lib/http.js";
+import { deleteS3Prefix } from "../lib/s3.js";
 import type { AppRecord } from "../lib/types.js";
 
 interface CreateAppBody {
@@ -256,6 +257,8 @@ export const handler = async (
         }
       }
 
+      const deletedS3Objects = await deleteS3Prefix(`apps/${appId}/`);
+
       await docClient.send(
         new DeleteCommand({
           TableName: APPS_TABLE,
@@ -263,7 +266,7 @@ export const handler = async (
         })
       );
 
-      return jsonResponse(200, { deleted: true, appId });
+      return jsonResponse(200, { deleted: true, appId, deletedS3Objects });
     }
 
     return errorResponse(405, "Method not allowed", "METHOD_NOT_ALLOWED");

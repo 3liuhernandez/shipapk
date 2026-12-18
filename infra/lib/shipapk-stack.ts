@@ -20,13 +20,59 @@ export class ShipApkStack extends cdk.Stack {
     const backendHandlersDir = path.join(__dirname, "../../backend/src/handlers");
     const backendLockFile = path.join(__dirname, "../../backend/package-lock.json");
 
-    // 1. S3 Storage Bucket for APKs, OTA zip bundles, icons & screenshots
+    // 1. Frontend Static Hosting (Private S3 + CloudFront OAC with Security Headers & SPA routing)
+    const frontendBucket = new s3.Bucket(this, "FrontendBucket", {
+      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+      encryption: s3.BucketEncryption.S3_MANAGED,
+      enforceSSL: true,
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
+      autoDeleteObjects: true,
+    });
+
+    const distribution = new cloudfront.Distribution(this, "FrontendDistribution", {
+      comment: "ShipAPK Web App (Dashboard + Public Store)",
+      defaultRootObject: "index.html",
+      defaultBehavior: {
+        origin: origins.S3BucketOrigin.withOriginAccessControl(frontendBucket),
+        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+        responseHeadersPolicy: cloudfront.ResponseHeadersPolicy.SECURITY_HEADERS,
+      },
+      errorResponses: [
+        {
+          httpStatus: 403,
+          responseHttpStatus: 200,
+          responsePagePath: "/index.html",
+          ttl: cdk.Duration.seconds(0),
+        },
+        {
+          httpStatus: 404,
+          responseHttpStatus: 200,
+          responsePagePath: "/index.html",
+          ttl: cdk.Duration.seconds(0),
+        },
+      ],
+    });
+
+    const allowedWebOrigins = [
+      `https://${distribution.distributionDomainName}`,
+      "http://localhost:5173",
+      "http://localhost:8081",
+    ];
+
+    // 2. S3 Storage Bucket for APKs, OTA zip bundles, icons & screenshots
     const storageBucket = new s3.Bucket(this, "StorageBucket", {
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       encryption: s3.BucketEncryption.S3_MANAGED,
       enforceSSL: true,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
       autoDeleteObjects: true,
+      lifecycleRules: [
+        {
+          id: "AbortIncompleteMultipartUploads",
+          abortIncompleteMultipartUploadAfter: cdk.Duration.days(1),
+        },
+      ],
       cors: [
         {
           allowedMethods: [
@@ -34,8 +80,8 @@ export class ShipApkStack extends cdk.Stack {
             s3.HttpMethods.PUT,
             s3.HttpMethods.HEAD,
           ],
-          allowedOrigins: ["*"],
-          allowedHeaders: ["*"],
+          allowedOrigins: allowedWebOrigins,
+          allowedHeaders: ["Content-Type", "Authorization", "x-amz-*"],
           exposedHeaders: ["ETag"],
           maxAge: 3000,
         },
@@ -167,6 +213,7 @@ export class ShipApkStack extends cdk.Stack {
     appsTable.grantReadWriteData(appsFn);
     releasesTable.grantReadWriteData(appsFn);
     storageBucket.grantRead(appsFn);
+    storageBucket.grantDelete(appsFn);
 
     const uploadUrlFn = createHandler("UploadUrlFn", "uploadUrl.ts");
     appsTable.grantReadData(uploadUrlFn);
@@ -187,11 +234,11 @@ export class ShipApkStack extends cdk.Stack {
     releasesTable.grantReadData(checkUpdateFn);
     storageBucket.grantRead(checkUpdateFn);
 
-    // 5. API Gateway HTTP API + Cognito JWT Authorizer
+    // 5. API Gateway HTTP API + Cognito JWT Authorizer + Cost-Protection Throttling
     const httpApi = new apigwv2.HttpApi(this, "ShipApkHttpApi", {
       apiName: "ShipApkApi",
       corsPreflight: {
-        allowOrigins: ["*"],
+        allowOrigins: allowedWebOrigins,
         allowMethods: [
           apigwv2.CorsHttpMethod.GET,
           apigwv2.CorsHttpMethod.POST,
@@ -203,6 +250,14 @@ export class ShipApkStack extends cdk.Stack {
         maxAge: cdk.Duration.hours(1),
       },
     });
+
+    if (httpApi.defaultStage) {
+      const cfnStage = httpApi.defaultStage.node.defaultChild as apigwv2.CfnStage;
+      cfnStage.defaultRouteSettings = {
+        throttlingBurstLimit: 50,
+        throttlingRateLimit: 25,
+      };
+    }
 
     const jwtAuthorizer = new HttpUserPoolAuthorizer("CognitoJwtAuthorizer", userPool, {
       userPoolClients: [userPoolClient],
@@ -276,40 +331,7 @@ export class ShipApkStack extends cdk.Stack {
       integration: checkUpdateIntegration,
     });
 
-    // 6. Frontend Static Hosting (Private S3 + CloudFront OAC with SPA routing)
-    const frontendBucket = new s3.Bucket(this, "FrontendBucket", {
-      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-      encryption: s3.BucketEncryption.S3_MANAGED,
-      enforceSSL: true,
-      removalPolicy: cdk.RemovalPolicy.DESTROY,
-      autoDeleteObjects: true,
-    });
-
-    const distribution = new cloudfront.Distribution(this, "FrontendDistribution", {
-      comment: "ShipAPK Web App (Dashboard + Public Store)",
-      defaultRootObject: "index.html",
-      defaultBehavior: {
-        origin: origins.S3BucketOrigin.withOriginAccessControl(frontendBucket),
-        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-        cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
-      },
-      errorResponses: [
-        {
-          httpStatus: 403,
-          responseHttpStatus: 200,
-          responsePagePath: "/index.html",
-          ttl: cdk.Duration.seconds(0),
-        },
-        {
-          httpStatus: 404,
-          responseHttpStatus: 200,
-          responsePagePath: "/index.html",
-          ttl: cdk.Duration.seconds(0),
-        },
-      ],
-    });
-
-    // 7. Stack Outputs
+    // 6. Stack Outputs
     new cdk.CfnOutput(this, "ApiUrl", {
       value: httpApi.apiEndpoint,
       description: "ShipAPK HTTP API Gateway base URL",

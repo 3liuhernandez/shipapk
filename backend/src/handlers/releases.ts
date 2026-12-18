@@ -4,6 +4,7 @@ import { getAppById, hydrateReleaseUrl } from "../lib/appsRepo.js";
 import { generateReleaseId } from "../lib/crypto.js";
 import { APPS_TABLE, docClient, RELEASES_TABLE } from "../lib/dynamo.js";
 import { errorResponse, getAuthUser, jsonResponse, parseJsonBody } from "../lib/http.js";
+import { headS3Object } from "../lib/s3.js";
 import type { ReleaseRecord, ReleaseType } from "../lib/types.js";
 
 interface CreateReleaseBody {
@@ -63,6 +64,15 @@ export const handler = async (
       );
     }
 
+    const head = await headS3Object(body.s3Key);
+    if (!head.exists) {
+      return errorResponse(
+        400,
+        "Uploaded artifact was not found in S3 for the provided s3Key",
+        "ARTIFACT_NOT_FOUND"
+      );
+    }
+
     const now = new Date().toISOString();
     const release: ReleaseRecord = {
       appId,
@@ -78,9 +88,11 @@ export const handler = async (
       s3Key: body.s3Key,
       fileName: body.fileName?.trim() || body.s3Key.split("/").pop() || "package",
       fileSizeBytes:
-        typeof body.fileSizeBytes === "number" && body.fileSizeBytes >= 0
-          ? body.fileSizeBytes
-          : undefined,
+        typeof head.contentLength === "number"
+          ? head.contentLength
+          : typeof body.fileSizeBytes === "number" && body.fileSizeBytes >= 0
+            ? body.fileSizeBytes
+            : undefined,
       isMandatory: Boolean(body.isMandatory),
       createdAt: now,
     };

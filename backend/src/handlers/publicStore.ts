@@ -16,12 +16,15 @@ export const handler = async (
   try {
     const slug = event.pathParameters?.slug;
 
-    // GET /public/apps
+    // GET /public/apps (projected to avoid reading apiKeyHash or longDescription)
     if (!slug) {
       const { Items } = await docClient.send(
         new ScanCommand({
           TableName: APPS_TABLE,
           Limit: 50,
+          ProjectionExpression:
+            "appId, slug, ownerName, #n, shortDescription, iconKey, latestBinaryVersion, latestBinaryCode, latestOtaVersion, latestOtaCode, createdAt, updatedAt",
+          ExpressionAttributeNames: { "#n": "name" },
         })
       );
       const apps = ((Items as AppRecord[] | undefined) ?? []).sort((a, b) =>

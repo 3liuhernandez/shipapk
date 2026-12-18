@@ -52,6 +52,22 @@ export const handler = async (
 
     const safeFileName = sanitizeFileName(body.fileName.trim());
     const contentType = body.contentType?.trim() || "application/octet-stream";
+
+    // Basic content-type hygiene per upload purpose
+    const allowedByPurpose: Record<UploadPurpose, RegExp> = {
+      icon: /^image\/(png|jpeg|jpg|webp|svg\+xml)$/i,
+      screenshot: /^image\/(png|jpeg|jpg|webp)$/i,
+      binary: /^(application\/vnd\.android\.package-archive|application\/octet-stream)$/i,
+      ota: /^(application\/zip|application\/x-zip-compressed|application\/json|application\/octet-stream)$/i,
+    };
+    if (!allowedByPurpose[body.purpose].test(contentType)) {
+      return errorResponse(
+        400,
+        `Unsupported contentType '${contentType}' for purpose '${body.purpose}'`,
+        "INVALID_CONTENT_TYPE"
+      );
+    }
+
     const stamp = Date.now();
     const shortId = crypto.randomBytes(3).toString("hex");
     const safeVersion = sanitizeFileName(body.versionName?.trim() || "unversioned");
